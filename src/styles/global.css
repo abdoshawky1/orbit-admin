@@ -53,6 +53,10 @@ code { background: #eceefa; padding: .1rem .35rem; border-radius: 4px; }
 .bar { background: #eceefa; border-radius: 99px; height: 8px; overflow: hidden; } .fill { height: 100%; background: var(--brand); border-radius: 99px; }
 .fill-pending { background: var(--amber); } .fill-paid { background: var(--blue); } .fill-shipped { background: #7c3aed; } .fill-delivered { background: var(--green); } .fill-cancelled { background: var(--red); }
 
+.range-bar { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin: -.4rem 0 .6rem; }
+.range-bar label { display: flex; align-items: center; gap: .4rem; font-size: .9rem; color: var(--muted); }
+.range-bar input { padding: .4rem .55rem; }
+
 .filters { display: flex; gap: .7rem; flex-wrap: wrap; margin-bottom: 1rem; }
 input, select { font: inherit; padding: .55rem .75rem; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
 .filters input { flex: 1; min-width: 220px; }

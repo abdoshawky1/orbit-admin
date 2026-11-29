@@ -1,23 +1,44 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useOrders } from '../hooks/useOrders.jsx';
-import { addDays } from '../lib/dates.js';
 import { dailyRevenue, ordersInRange, percentChange, previousRange, statusBreakdown, summarize, topProducts } from '../lib/stats.js';
+import { PRESETS, presetRange, validateRange } from '../lib/range.js';
 import { STATUSES } from '../lib/orders.js';
-import { formatMoney } from '../lib/format.js';
+import { formatDate, formatMoney } from '../lib/format.js';
 import KpiCard from '../components/KpiCard.jsx';
 import LineChart from '../components/LineChart.jsx';
 
-const RANGES = [7, 30, 90];
-
 export default function Overview() {
   const { orders, today } = useOrders();
-  const [days, setDays] = useState(30);
+  // The range lives in the URL, like the order filters, so a view can be shared or refreshed.
+  const [params, setParams] = useSearchParams();
+  const presetDays = PRESETS.includes(Number(params.get('days'))) ? Number(params.get('days')) : 30;
+  const custom = Boolean(params.get('from') && params.get('to'));
+  const checked = custom ? validateRange(params.get('from'), params.get('to'), today) : null;
+  // A range that does not validate never reaches the chart: the last good one stays applied.
+  const applied = checked && !checked.error ? checked : presetRange(today, presetDays);
+  const [draft, setDraft] = useState(null);
+  const error = draft ? validateRange(draft.from, draft.to, today).error ?? null : null;
+
+  const setPreset = (days) => {
+    setDraft(null);
+    setParams({ days: String(days) }, { replace: true });
+  };
+  const openCustom = () => {
+    const next = { from: applied.from, to: applied.to };
+    setDraft(next);
+    setParams(next, { replace: true });
+  };
+  const setDate = (key, value) => {
+    const next = { ...(draft ?? { from: applied.from, to: applied.to }), [key]: value };
+    setDraft(next);
+    if (!validateRange(next.from, next.to, today).error) setParams(next, { replace: true });
+  };
 
   const data = useMemo(() => {
-    const from = addDays(today, -(days - 1));
-    const prev = previousRange(from, today);
-    const current = ordersInRange(orders, from, today);
+    const { from, to } = applied;
+    const prev = previousRange(from, to);
+    const current = ordersInRange(orders, from, to);
     const before = ordersInRange(orders, prev.from, prev.to);
     const now = summarize(current), then = summarize(before);
     return {
@@ -28,11 +49,11 @@ export default function Overview() {
         avgOrder: percentChange(now.avgOrder, then.avgOrder),
         cancelRate: percentChange(now.cancelRate, then.cancelRate),
       },
-      points: dailyRevenue(current, from, today),
+      points: dailyRevenue(current, from, to),
       statuses: statusBreakdown(current, STATUSES),
       products: topProducts(current),
     };
-  }, [orders, today, days]);
+  }, [orders, applied.from, applied.to]);
 
   const maxCount = Math.max(...data.statuses.map((s) => s.count), 1);
   const maxRev = Math.max(...data.products.map((p) => p.revenue), 1);
@@ -42,11 +63,26 @@ export default function Overview() {
       <div className="page-head">
         <h1>Overview</h1>
         <div className="seg" role="group" aria-label="Time range">
-          {RANGES.map((r) => (
-            <button key={r} className={r === days ? 'on' : ''} onClick={() => setDays(r)}>Last {r} days</button>
+          {PRESETS.map((d) => (
+            <button key={d} className={!custom && d === presetDays ? 'on' : ''} onClick={() => setPreset(d)}>Last {d} days</button>
           ))}
+          <button className={custom ? 'on' : ''} onClick={openCustom}>Custom</button>
         </div>
       </div>
+
+      {custom && (
+        <div className="range-bar">
+          <label>From <input type="date" value={draft?.from ?? applied.from} max={today} onChange={(e) => setDate('from', e.target.value)} /></label>
+          <label>To <input type="date" value={draft?.to ?? applied.to} max={today} onChange={(e) => setDate('to', e.target.value)} /></label>
+          {error
+            ? <span className="error small" role="alert">{error}</span>
+            : <span className="muted small">Showing {applied.days} days</span>}
+        </div>
+      )}
+
+      <p className="muted small range-note">
+        {formatDate(applied.from)} to {formatDate(applied.to)} ({applied.days} days), compared with the {applied.days} days before.
+      </p>
 
       <div className="kpis">
         <KpiCard label="Revenue" value={formatMoney(data.now.revenue)} change={data.change.revenue} />
