@@ -1,37 +1,43 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { generateOrders } from '../data/seed.js';
+import { generateOrders, initialProducts } from '../data/seed.js';
 import { toISO } from '../lib/dates.js';
 import { updateStatus } from '../lib/orders.js';
+import { restock as restockProduct } from '../lib/products.js';
 
 const KEY = 'orbit-admin-orders-v1';
 const OrdersContext = createContext(null);
 
+// Saved state from before the products page has orders but no stock, so stock starts from the seed.
 function load(today) {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
-    if (saved && saved.today === today && Array.isArray(saved.orders)) return saved.orders;
+    if (saved && saved.today === today && Array.isArray(saved.orders)) {
+      return { orders: saved.orders, products: Array.isArray(saved.products) ? saved.products : initialProducts };
+    }
   } catch {
     // corrupted storage: fall through to fresh data
   }
-  return generateOrders(today);
+  return { orders: generateOrders(today), products: initialProducts };
 }
 
 export function OrdersProvider({ children }) {
   const today = toISO(new Date());
-  const [orders, setOrders] = useState(() => load(today));
+  const [state, setState] = useState(() => load(today));
 
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify({ today, orders }));
-  }, [today, orders]);
+    localStorage.setItem(KEY, JSON.stringify({ today, ...state }));
+  }, [today, state]);
 
   const value = useMemo(
     () => ({
-      orders,
+      orders: state.orders,
+      products: state.products,
       today,
-      setStatus: (id, status) => setOrders((prev) => updateStatus(prev, id, status)),
-      reset: () => setOrders(generateOrders(today)),
+      setStatus: (id, status) => setState((s) => ({ ...s, orders: updateStatus(s.orders, id, status) })),
+      restock: (id, units) => setState((s) => ({ ...s, products: restockProduct(s.products, id, units) })),
+      reset: () => setState({ orders: generateOrders(today), products: initialProducts }),
     }),
-    [orders, today]
+    [state, today]
   );
   return <OrdersContext.Provider value={value}>{children}</OrdersContext.Provider>;
 }

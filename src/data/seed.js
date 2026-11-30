@@ -11,6 +11,26 @@ const PRODUCTS = [
   { name: 'Drift Bluetooth Speaker', price: 69 },
 ];
 
+// Starting stock for the demo warehouse. Two items are low and one is out,
+// so the products page has something to act on.
+const STOCK = {
+  'Aero Wireless Headphones': 18,
+  'Nomad Laptop Backpack': 6,
+  'Pulse Fitness Band': 0,
+  'Lumen Desk Lamp': 42,
+  'Terra Water Bottle': 55,
+  'Orbit Mechanical Keyboard': 9,
+  'Slate Phone Stand': 120,
+  'Drift Bluetooth Speaker': 31,
+};
+
+export const initialProducts = PRODUCTS.map((p, i) => ({
+  id: `P-${String(i + 1).padStart(2, '0')}`,
+  name: p.name,
+  price: p.price,
+  stock: STOCK[p.name] ?? 0,
+}));
+
 const FIRST = ['Omar', 'Layla', 'Youssef', 'Mona', 'Karim', 'Nour', 'Hassan', 'Salma', 'Tarek', 'Dina', 'Ali', 'Rania', 'Ziad', 'Hana', 'Mostafa', 'Farida'];
 const LAST = ['Hassan', 'Ibrahim', 'Mansour', 'Saad', 'Fahmy', 'Nabil', 'Adel', 'Samir', 'Khalil', 'Farouk', 'Zaki', 'Rashad', 'Fouad', 'Gaber', 'Helal', 'Kamal', 'Lotfy', 'Maged', 'Naguib', 'Osman', 'Ragab', 'Sabry', 'Tawfik', 'Wahba'];
 

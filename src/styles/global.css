@@ -10,14 +10,14 @@ a { color: var(--brand); }
 .muted { color: var(--muted); } .small { font-size: .8rem; }
 code { background: #eceefa; padding: .1rem .35rem; border-radius: 4px; }
 
-.shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+.shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
 .sidebar { background: #fff; border-right: 1px solid var(--border); padding: 1.2rem 1rem; display: flex; flex-direction: column; gap: 1.5rem; position: sticky; top: 0; height: 100vh; }
 .sidebar nav { display: flex; flex-direction: column; gap: .25rem; flex: 1; }
 .sidebar nav a { padding: .55rem .8rem; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 500; }
 .sidebar nav a.active { background: #eceefa; color: var(--brand); }
 .logo { display: flex; align-items: center; gap: .5rem; font-weight: 700; }
 .logo-mark { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 8px; background: var(--brand); color: #fff; }
-.content { padding: 1.5rem clamp(1rem, 3vw, 2.2rem); max-width: 1100px; width: 100%; }
+.content { padding: 1.5rem clamp(1rem, 3vw, 2.2rem); max-width: 1100px; width: 100%; min-width: 0; }
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
 
 .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1.2rem; margin-bottom: 1.1rem; }
@@ -69,6 +69,7 @@ tbody tr { cursor: pointer; } tbody tr:hover { background: #f7f8fe; } tbody tr:l
 .pager { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; }
 
 .badge { display: inline-block; padding: .15rem .6rem; border-radius: 99px; font-size: .78rem; font-weight: 600; text-transform: capitalize; }
+.badge-ok { background: #dcfce7; color: var(--green); } .badge-low { background: #fef3c7; color: var(--amber); } .badge-out { background: #fee2e2; color: var(--red); }
 .badge-pending { background: #fef3c7; color: var(--amber); } .badge-paid { background: #dbeafe; color: var(--blue); } .badge-shipped { background: #ede9fe; color: #6d28d9; } .badge-delivered { background: #dcfce7; color: var(--green); } .badge-cancelled { background: #fee2e2; color: var(--red); }
 
 .overlay { position: fixed; inset: 0; background: rgba(20,22,40,.4); display: flex; justify-content: flex-end; z-index: 20; }
@@ -83,9 +84,9 @@ tbody tr { cursor: pointer; } tbody tr:hover { background: #f7f8fe; } tbody tr:l
 .error { color: var(--red); margin: 0; } .hint { font-size: .82rem; color: var(--muted); margin: 0; }
 
 @media (max-width: 800px) {
-  .shell { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: static; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; gap: .8rem; padding: .8rem 1rem; }
-  .sidebar nav { flex-direction: row; flex: 1; }
+  .sidebar nav { flex-direction: row; flex: 1 1 100%; flex-wrap: wrap; }
   .two-col { grid-template-columns: 1fr; }
   .bars li { grid-template-columns: 7rem 1fr 3.6rem; }
 }
