@@ -4,6 +4,8 @@ An admin dashboard for a small online shop. The owner sees revenue and order tre
 
 **Live demo:** https://orbit-admin-cyan.vercel.app · Demo login: `admin@orbit.demo` / `orbit-demo`
 
+Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.html`, so a shared link shows a card rather than a bare URL.
+
 ![Overview](docs/overview.png)
 ![Orders](docs/orders.png)
 ![Products](docs/products.png)
