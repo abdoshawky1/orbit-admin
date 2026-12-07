@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { generateOrders, initialProducts } from '../data/seed.js';
 import { toISO } from '../lib/dates.js';
 import { updateStatus } from '../lib/orders.js';
+import { applyBulkStatus } from '../lib/bulk.js';
 import { restock as restockProduct } from '../lib/products.js';
 
 const KEY = 'orbit-admin-orders-v1';
@@ -34,6 +35,7 @@ export function OrdersProvider({ children }) {
       products: state.products,
       today,
       setStatus: (id, status) => setState((s) => ({ ...s, orders: updateStatus(s.orders, id, status) })),
+      setStatusMany: (ids, status) => setState((s) => ({ ...s, orders: applyBulkStatus(s.orders, ids, status).orders })),
       restock: (id, units) => setState((s) => ({ ...s, products: restockProduct(s.products, id, units) })),
       reset: () => setState({ orders: generateOrders(today), products: initialProducts }),
     }),

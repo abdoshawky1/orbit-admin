@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useOrders } from '../hooks/useOrders.jsx';
 import { STATUSES, filterOrders, paginate, sortOrders } from '../lib/orders.js';
+import { applyBulkStatus, sharedNextStatuses } from '../lib/bulk.js';
 import { ordersToCSV } from '../lib/csv.js';
 import { formatDate, formatMoneyExact } from '../lib/format.js';
 import StatusBadge from '../components/StatusBadge.jsx';
@@ -13,7 +14,7 @@ const COLUMNS = [
 ];
 
 export default function Orders() {
-  const { orders, setStatus } = useOrders();
+  const { orders, setStatus, setStatusMany } = useOrders();
   // Filters live in the URL, so a filtered view can be shared or refreshed.
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
@@ -21,6 +22,8 @@ export default function Orders() {
   const [sort, setSort] = useState({ key: 'date', dir: 'desc' });
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState(null);
+  const [selected, setSelected] = useState([]);
+  const [notice, setNotice] = useState(null);
 
   const update = (next) => {
     const merged = new URLSearchParams(params);
@@ -28,15 +31,39 @@ export default function Orders() {
     if (merged.get('status') === 'all') merged.delete('status');
     setParams(merged, { replace: true });
     setPage(1);
+    setSelected([]); // a selection from another filter would be a surprise
+    setNotice(null);
   };
 
   const filtered = useMemo(() => sortOrders(filterOrders(orders, { query, status }), sort.key, sort.dir), [orders, query, status, sort]);
   const view = paginate(filtered, page, PAGE_SIZE);
   const open = orders.find((o) => o.id === openId);
 
+  const pageIds = view.rows.map((o) => o.id);
+  const allOnPage = pageIds.length > 0 && pageIds.every((id) => selected.includes(id));
+  const moves = sharedNextStatuses(orders, selected);
+
   const toggleSort = (key) => {
     setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'customer' || key === 'id' ? 'asc' : 'desc' }));
     setPage(1);
+  };
+
+  const toggleRow = (id) => {
+    setSelected((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+    setNotice(null);
+  };
+
+  const togglePage = () => {
+    setSelected((ids) => (allOnPage ? ids.filter((x) => !pageIds.includes(x)) : [...new Set([...ids, ...pageIds])]));
+    setNotice(null);
+  };
+
+  const runBulk = (nextStatus) => {
+    if (nextStatus === 'cancelled' && !window.confirm(`Cancel ${selected.length} orders?`)) return;
+    const report = applyBulkStatus(orders, selected, nextStatus);
+    setStatusMany(selected, nextStatus);
+    setNotice({ status: nextStatus, ...report });
+    setSelected([]);
   };
 
   const exportCSV = () => {
@@ -62,10 +89,45 @@ export default function Orders() {
         </select>
       </div>
 
+      {notice && (
+        <div className={`notice${notice.skipped.length ? ' notice-warn' : ''}`} role="status">
+          <span>
+            {notice.changed.length
+              ? `Marked ${notice.changed.length} ${notice.changed.length === 1 ? 'order' : 'orders'} ${notice.status}.`
+              : `No orders were marked ${notice.status}.`}
+            {notice.skipped.length > 0 && (
+              <> {notice.skipped.length} left alone: {notice.skipped.map((s) => `${s.id} is ${s.from ?? 'no longer listed'}`).join(', ')}.</>
+            )}
+          </span>
+          <button className="btn btn-ghost btn-small" onClick={() => setNotice(null)} aria-label="Dismiss">✕</button>
+        </div>
+      )}
+
+      {selected.length > 0 && (
+        <div className="bulk-bar">
+          <strong>{selected.length} selected</strong>
+          {moves.length > 0 ? (
+            <div className="actions">
+              {moves.map((s) => (
+                <button key={s} className={`btn btn-small ${s === 'cancelled' ? 'btn-danger' : ''}`} onClick={() => runBulk(s)}>
+                  Mark {s}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span className="muted small">These orders have no next step in common.</span>
+          )}
+          <button className="btn btn-outline btn-small" onClick={() => setSelected([])}>Clear</button>
+        </div>
+      )}
+
       <div className="card table-wrap">
         <table>
           <thead>
             <tr>
+              <th className="col-check">
+                <input type="checkbox" checked={allOnPage} onChange={togglePage} aria-label="Select every order on this page" />
+              </th>
               {COLUMNS.map(([key, label]) => (
                 <th key={key} aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
                   <button className="th-btn" onClick={() => toggleSort(key)}>
@@ -76,16 +138,22 @@ export default function Orders() {
             </tr>
           </thead>
           <tbody>
-            {view.rows.map((o) => (
-              <tr key={o.id} tabIndex={0} onClick={() => setOpenId(o.id)} onKeyDown={(e) => e.key === 'Enter' && setOpenId(o.id)}>
-                <td>{o.id}</td>
-                <td>{formatDate(o.date)}</td>
-                <td>{o.customer.name}<br /><span className="muted small">{o.customer.email}</span></td>
-                <td>{formatMoneyExact(o.total)}</td>
-                <td><StatusBadge status={o.status} /></td>
-              </tr>
-            ))}
-            {!view.rows.length && <tr><td colSpan="5" className="empty">No orders match these filters.</td></tr>}
+            {view.rows.map((o) => {
+              const picked = selected.includes(o.id);
+              return (
+                <tr key={o.id} className={picked ? 'is-selected' : ''} tabIndex={0} onClick={() => setOpenId(o.id)} onKeyDown={(e) => e.key === 'Enter' && setOpenId(o.id)}>
+                  <td className="col-check" onClick={(e) => e.stopPropagation()}>
+                    <input type="checkbox" checked={picked} onChange={() => toggleRow(o.id)} aria-label={`Select order ${o.id}`} />
+                  </td>
+                  <td>{o.id}</td>
+                  <td>{formatDate(o.date)}</td>
+                  <td>{o.customer.name}<br /><span className="muted small">{o.customer.email}</span></td>
+                  <td>{formatMoneyExact(o.total)}</td>
+                  <td><StatusBadge status={o.status} /></td>
+                </tr>
+              );
+            })}
+            {!view.rows.length && <tr><td colSpan="6" className="empty">No orders match these filters.</td></tr>}
           </tbody>
         </table>
       </div>

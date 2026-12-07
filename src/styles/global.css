@@ -90,3 +90,11 @@ tbody tr { cursor: pointer; } tbody tr:hover { background: #f7f8fe; } tbody tr:l
   .two-col { grid-template-columns: 1fr; }
   .bars li { grid-template-columns: 7rem 1fr 3.6rem; }
 }
+
+.col-check { width: 2.2rem; text-align: center; }
+.col-check input { width: 1.05rem; height: 1.05rem; cursor: pointer; accent-color: var(--brand, #4f46e5); }
+tbody tr.is-selected { background: #eef2ff; }
+.bulk-bar { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; padding: .7rem 1rem; margin-bottom: 1rem; border-radius: 12px; background: #eef2ff; border: 1px solid #c7d2fe; }
+.bulk-bar .actions { margin: 0; }
+.notice { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: .7rem 1rem; margin-bottom: 1rem; border-radius: 12px; background: #dcfce7; color: #14532d; font-size: .92rem; }
+.notice-warn { background: #fef3c7; color: #78350f; }

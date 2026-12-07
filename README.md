@@ -1,6 +1,6 @@
 # Orbit Admin: sales dashboard for an online shop
 
-An admin dashboard for a small online shop. The owner sees revenue and order trends at a glance, then finds and updates individual orders.
+An admin dashboard for a small online shop. The owner sees revenue and order trends at a glance, then finds, updates and bulk-updates orders.
 
 **Live demo:** https://orbit-admin-cyan.vercel.app · Demo login: `admin@orbit.demo` / `orbit-demo`
 
@@ -14,10 +14,11 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 ## What it does
 
 - **Overview:** revenue, orders, average order value and cancel rate for the last 7, 30 or 90 days, or any custom range you pick, each compared with the previous period of the same length. Daily revenue chart with hover readout, orders by status, top products.
-- **Orders:** search by order number, name or email; filter by status; sort any column; pagination; export the filtered list as CSV.
+- **Orders:** search by order number, name or email; filter by status; sort any column; pagination; export the filtered list as CSV. Select rows to move several orders at once (mark paid, shipped or cancelled) with a summary of what changed.
 - **Products:** stock levels for the catalogue with units sold and revenue from the orders, an out/low/in-stock filter, and a restock button that adds units and is saved in the browser.
 - **Customers:** every customer in the order data, with how many orders they placed, what they spent, their average order and their last order. Search, sort any column, paginate, export as CSV. Clicking a customer opens their orders.
 - **Order detail:** items, totals and customer. Move an order forward (paid, shipped, delivered) or cancel it, with a confirmation for cancelling.
+- **Bulk actions:** tick orders, or tick the header to take the whole page. The toolbar only offers steps every selected order can take, so it never silently half-applies.
 - **Sign-in screen** with protected routes.
 - **Phone friendly:** layout, tables and cards adapt to small screens; wide tables scroll inside their card instead of pushing the page sideways.
 
@@ -30,6 +31,7 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 - **Customers are built from the orders** (`src/lib/customers.js`): the demo has no separate customer table, so one function groups orders by email and totals spend, orders and dates. Cancelled orders count as orders placed but not as spend, the same rule the overview uses.
 - **Cancelled orders never count as revenue**, customers or average order value. One function (`countsAsRevenue`) decides this, so the numbers cannot disagree.
 - **Status changes follow rules.** Orders only move forward, and can be cancelled only before they ship. Invalid moves are ignored in the logic, not only hidden in the UI.
+- **Bulk changes are the same rules, run many times** (`src/lib/bulk.js`). The toolbar offers only the steps shared by every selected order, and the apply function reports what it changed, what it left alone and why, instead of failing silently on the part it could not do.
 - **Period comparison** returns `n/a` instead of infinity when the previous period has no data.
 - **Charts are hand-written SVG.** No chart library: nothing hidden, small bundle (about 88 kB gzipped total).
 - **CSV export escapes quotes and commas**, and neutralises cells that start with `=`, `+`, `-` or `@` so a malicious customer name cannot run as a spreadsheet formula.
@@ -42,14 +44,15 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 - **Stock is a number, not a warehouse.** There are no purchase orders, suppliers, lead times or reservations, and stock does not drop when an order comes in (the orders are generated, not placed). A real version needs receiving, reservations and an audit trail.
 - **Customers are read-only.** They are derived from orders, so there is no way to edit a customer or keep a note on one. A real shop has a customers table and this page would read it.
 - **No tests for the React components yet.** The logic is tested; UI is checked by hand and with screenshots.
-- **Next:** saved views for frequent date ranges, a receiving flow behind the restock button, and a real backend.
+- **No undo on a bulk change.** The move is immediate and saved in the browser; a real shop would want a short undo window or an audit log next to it.
+- **Next:** an audit trail on status changes, saved views for frequent date ranges, a receiving flow behind the restock button, and a real backend.
 
 ## Run it locally
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # 39 tests on the logic in src/lib
+npm test         # 44 tests on the logic in src/lib
 npm run build
 ```
 
@@ -60,6 +63,6 @@ src/
   pages/        Login, Overview, Orders, Products, Customers
   components/   Layout, KpiCard, LineChart, StatusBadge, OrderDrawer
   hooks/        useAuth, useOrders (state + localStorage)
-  lib/          orders, products, customers, stats, range, csv, dates, format, auth (+ tests)
+  lib/          orders, bulk, products, customers, stats, range, csv, dates, format, auth (+ tests)
   data/         seeded demo data generator
 ```
