@@ -19,12 +19,14 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 - **Customers:** every customer in the order data, with how many orders they placed, what they spent, their average order and their last order. Search, sort any column, paginate, export as CSV. Clicking a customer opens their orders.
 - **Order detail:** items, totals and customer. Move an order forward (paid, shipped, delivered) or cancel it, with a confirmation for cancelling.
 - **Bulk actions:** tick orders, or tick the header to take the whole page. The toolbar only offers steps every selected order can take, so it never silently half-applies.
+- **Saved views:** save the filters you use every day and reopen them with one click. A view is just the URL, so it also survives refresh, sharing and the back button.
 - **Sign-in screen** with protected routes.
 - **Phone friendly:** layout, tables and cards adapt to small screens; wide tables scroll inside their card instead of pushing the page sideways.
 
 ## How it works
 
 - **React + Vite + React Router.** Filters and the overview's date range live in the URL (`/orders?status=paid&q=omar`, `/?from=2026-11-01&to=2026-11-29`), so a view survives refresh and can be shared. The status bars on the overview link to filtered views.
+- **A saved view is the URL, nothing more** (`src/lib/views.js`). Saving stores a path and a query string plus a name built from the filters (Orders: Paid, "omar"), so reopening one behaves exactly like following a link and there is no second source of truth to keep in step. Names are derived, duplicates collapse, and whatever comes back out of localStorage is treated as untrusted.
 - **A custom range is checked before it is used** (`src/lib/range.js`): both dates must exist, the start cannot be after the end, the end cannot be in the future, and the range is capped at 366 days. An invalid pair shows the reason and leaves the last good range on screen, so the numbers never flicker to something wrong.
 - **All logic is outside the components** (`src/lib`) and covered by tests: filtering, sorting, pagination, status rules, revenue stats, stock levels, customer totals, CSV export.
 - **Stock is one number per product** (`src/lib/products.js`): out at zero, low at ten or below, in stock above that. Restocking is a pure function that refuses anything that is not a positive whole number, so the button cannot drive stock negative.
@@ -45,6 +47,7 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 - **Customers are read-only.** They are derived from orders, so there is no way to edit a customer or keep a note on one. A real shop has a customers table and this page would read it.
 - **No tests for the React components yet.** The logic is tested; UI is checked by hand and with screenshots.
 - **No undo on a bulk change.** The move is immediate and saved in the browser; a real shop would want a short undo window or an audit log next to it.
+- **Saved views belong to one browser, not one person.** They are kept in localStorage, so they do not follow the manager to another machine and a second user of the same laptop would see them. A real version stores them per user on the server.
 - **Next:** an audit trail on status changes, saved views for frequent date ranges, a receiving flow behind the restock button, and a real backend.
 
 ## Run it locally
@@ -52,7 +55,7 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # 44 tests on the logic in src/lib
+npm test         # 50 tests on the logic in src/lib
 npm run build
 ```
 
@@ -61,8 +64,8 @@ npm run build
 ```
 src/
   pages/        Login, Overview, Orders, Products, Customers
-  components/   Layout, KpiCard, LineChart, StatusBadge, OrderDrawer
-  hooks/        useAuth, useOrders (state + localStorage)
-  lib/          orders, bulk, products, customers, stats, range, csv, dates, format, auth (+ tests)
+  components/   Layout, KpiCard, LineChart, StatusBadge, OrderDrawer, SavedViews
+  hooks/        useAuth, useOrders (state + localStorage), useSavedViews
+  lib/          orders, bulk, views, products, customers, stats, range, csv, dates, format, auth (+ tests)
   data/         seeded demo data generator
 ```

@@ -7,6 +7,7 @@ import { STATUSES } from '../lib/orders.js';
 import { formatDate, formatMoney } from '../lib/format.js';
 import KpiCard from '../components/KpiCard.jsx';
 import LineChart from '../components/LineChart.jsx';
+import SavedViews from '../components/SavedViews.jsx';
 
 export default function Overview() {
   const { orders, today } = useOrders();
@@ -69,6 +70,8 @@ export default function Overview() {
           <button className={custom ? 'on' : ''} onClick={openCustom}>Custom</button>
         </div>
       </div>
+
+      <SavedViews />
 
       {custom && (
         <div className="range-bar">

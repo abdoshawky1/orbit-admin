@@ -7,6 +7,7 @@ import { ordersToCSV } from '../lib/csv.js';
 import { formatDate, formatMoneyExact } from '../lib/format.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import OrderDrawer from '../components/OrderDrawer.jsx';
+import SavedViews from '../components/SavedViews.jsx';
 
 const PAGE_SIZE = 12;
 const COLUMNS = [
@@ -80,6 +81,8 @@ export default function Orders() {
         <h1>Orders</h1>
         <button className="btn btn-outline" onClick={exportCSV} disabled={!filtered.length}>Export CSV ({filtered.length})</button>
       </div>
+
+      <SavedViews />
 
       <div className="filters">
         <input type="search" placeholder="Search order, name or email" value={query} onChange={(e) => update({ q: e.target.value })} aria-label="Search orders" />
