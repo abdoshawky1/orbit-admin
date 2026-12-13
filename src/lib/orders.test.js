@@ -46,3 +46,23 @@ test('status only moves along allowed steps', () => {
   assert.equal(bad.find((o) => o.id === '#1').status, 'delivered');
   assert.equal(updateStatus(sample, '#3', 'paid').find((o) => o.id === '#3').status, 'cancelled');
 });
+
+test('a status change is recorded with the time and the account', () => {
+  const meta = { at: '2026-12-13T08:31:00.000Z', by: 'admin@orbit.demo' };
+  const moved = updateStatus(sample, '#2', 'shipped', meta).find((o) => o.id === '#2');
+  assert.equal(moved.status, 'shipped');
+  assert.deepEqual(moved.history, [{ from: 'paid', to: 'shipped', at: meta.at, by: meta.by }]);
+});
+
+test('a refused move leaves no history behind', () => {
+  const next = updateStatus(sample, '#1', 'pending', { at: 'x', by: 'y' });
+  assert.equal(next.find((o) => o.id === '#1').history, undefined);
+});
+
+test('a second change appends instead of overwriting the first', () => {
+  const first = updateStatus(sample, '#2', 'shipped', { at: 'a', by: 'admin' });
+  const second = updateStatus(first, '#2', 'delivered', { at: 'b', by: 'admin' });
+  const moved = second.find((o) => o.id === '#2');
+  assert.deepEqual(moved.history.map((h) => `${h.from}->${h.to}`), ['paid->shipped', 'shipped->delivered']);
+  assert.equal(sample.find((o) => o.id === '#2').history, undefined); // the input list is untouched
+});

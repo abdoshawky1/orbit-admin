@@ -17,7 +17,7 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 - **Orders:** search by order number, name or email; filter by status; sort any column; pagination; export the filtered list as CSV. Select rows to move several orders at once (mark paid, shipped or cancelled) with a summary of what changed.
 - **Products:** stock levels for the catalogue with units sold and revenue from the orders, an out/low/in-stock filter, and a restock button that adds units and is saved in the browser.
 - **Customers:** every customer in the order data, with how many orders they placed, what they spent, their average order and their last order. Search, sort any column, paginate, export as CSV. Clicking a customer opens their orders.
-- **Order detail:** items, totals and customer. Move an order forward (paid, shipped, delivered) or cancel it, with a confirmation for cancelling.
+- **Order detail:** items, totals and customer, plus a status history. Move an order forward (paid, shipped, delivered) or cancel it, with a confirmation for cancelling; every move is recorded with the time and the account that made it.
 - **Bulk actions:** tick orders, or tick the header to take the whole page. The toolbar only offers steps every selected order can take, so it never silently half-applies.
 - **Saved views:** save the filters you use every day and reopen them with one click. A view is just the URL, so it also survives refresh, sharing and the back button.
 - **Sign-in screen** with protected routes.
@@ -32,7 +32,8 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 - **Stock is one number per product** (`src/lib/products.js`): out at zero, low at ten or below, in stock above that. Restocking is a pure function that refuses anything that is not a positive whole number, so the button cannot drive stock negative.
 - **Customers are built from the orders** (`src/lib/customers.js`): the demo has no separate customer table, so one function groups orders by email and totals spend, orders and dates. Cancelled orders count as orders placed but not as spend, the same rule the overview uses.
 - **Cancelled orders never count as revenue**, customers or average order value. One function (`countsAsRevenue`) decides this, so the numbers cannot disagree.
-- **Status changes follow rules.** Orders only move forward, and can be cancelled only before they ship. Invalid moves are ignored in the logic, not only hidden in the UI.
+- **Status changes follow rules.** Orders only move forward, and can be cancelled only before they ship. Invalid moves are ignored in the logic, not only hidden in the UI, and a refused move leaves no history entry behind.
+- **Every accepted move is appended, never overwritten** (`recordChange` in `src/lib/orders.js`): from, to, timestamp and account. Single moves and bulk moves write the same entry through the same function, so the drawer shows one honest trail however the change was made.
 - **Bulk changes are the same rules, run many times** (`src/lib/bulk.js`). The toolbar offers only the steps shared by every selected order, and the apply function reports what it changed, what it left alone and why, instead of failing silently on the part it could not do.
 - **Period comparison** returns `n/a` instead of infinity when the previous period has no data.
 - **Charts are hand-written SVG.** No chart library: nothing hidden, small bundle (about 88 kB gzipped total).
@@ -46,16 +47,17 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 - **Stock is a number, not a warehouse.** There are no purchase orders, suppliers, lead times or reservations, and stock does not drop when an order comes in (the orders are generated, not placed). A real version needs receiving, reservations and an audit trail.
 - **Customers are read-only.** They are derived from orders, so there is no way to edit a customer or keep a note on one. A real shop has a customers table and this page would read it.
 - **No tests for the React components yet.** The logic is tested; UI is checked by hand and with screenshots.
-- **No undo on a bulk change.** The move is immediate and saved in the browser; a real shop would want a short undo window or an audit log next to it.
+- **No undo on a bulk change.** The move is immediate, though the order keeps a trail of what changed and when. A real shop would also want a short undo window.
+- **The trail is only as good as the login.** It records the one demo account, in this browser, so it proves what happened but not who did it. Real accountability needs server-side changes tied to real staff accounts.
 - **Saved views belong to one browser, not one person.** They are kept in localStorage, so they do not follow the manager to another machine and a second user of the same laptop would see them. A real version stores them per user on the server.
-- **Next:** an audit trail on status changes, saved views for frequent date ranges, a receiving flow behind the restock button, and a real backend.
+- **Next:** a server-side audit log tied to real staff accounts, saved views on the server, a receiving flow behind the restock button, and a real backend.
 
 ## Run it locally
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # 50 tests on the logic in src/lib
+npm test         # 54 tests on the logic in src/lib
 npm run build
 ```
 

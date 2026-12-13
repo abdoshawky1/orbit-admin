@@ -45,10 +45,16 @@ export function paginate(items, page, pageSize) {
   return { rows: items.slice(start, start + pageSize), page: current, pages, total: items.length };
 }
 
-export function updateStatus(orders, id, status) {
+// One move, with who made it and when, appended instead of overwriting the past.
+export function recordChange(order, status, { at, by } = {}) {
+  const entry = { from: order.status, to: status, at: at ?? new Date().toISOString(), by: by ?? 'admin' };
+  return { ...order, status, history: [...(order.history ?? []), entry] };
+}
+
+export function updateStatus(orders, id, status, meta) {
   return orders.map((o) => {
     if (o.id !== id) return o;
-    if (!nextStatuses(o.status).includes(status)) return o; // invalid move: ignore
-    return { ...o, status };
+    if (!nextStatuses(o.status).includes(status)) return o; // invalid move: ignored, not recorded
+    return recordChange(o, status, meta);
   });
 }

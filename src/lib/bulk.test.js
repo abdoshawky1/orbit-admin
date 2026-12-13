@@ -42,3 +42,10 @@ test('the input list is not mutated', () => {
   applyBulkStatus(orders, ['#1'], 'paid');
   assert.deepEqual(orders, copy);
 });
+
+test('bulk moves record the same history as single moves', () => {
+  const meta = { at: '2026-12-13T09:00:00.000Z', by: 'admin@orbit.demo' };
+  const { orders: next } = applyBulkStatus(orders, ['#1', '#4'], 'paid', meta);
+  assert.deepEqual(next.find((o) => o.id === '#1').history, [{ from: 'pending', to: 'paid', at: meta.at, by: meta.by }]);
+  assert.equal(next.find((o) => o.id === '#4').history, undefined); // skipped, so nothing recorded
+});

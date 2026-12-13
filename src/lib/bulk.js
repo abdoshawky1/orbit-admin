@@ -1,4 +1,4 @@
-import { nextStatuses } from './orders.js';
+import { nextStatuses, recordChange } from './orders.js';
 
 // The steps every selected order can take, so the toolbar never offers a move
 // that would be silently ignored for half the selection.
@@ -19,7 +19,7 @@ export function sharedNextStatuses(orders, ids) {
  *
  * @returns {{orders: Array, changed: string[], skipped: Array<{id: string, from: string|null}>}}
  */
-export function applyBulkStatus(orders, ids, status) {
+export function applyBulkStatus(orders, ids, status, meta) {
   const wanted = new Set(ids);
   const changed = [];
   const skipped = [];
@@ -32,7 +32,7 @@ export function applyBulkStatus(orders, ids, status) {
       return o;
     }
     changed.push(o.id);
-    return { ...o, status };
+    return recordChange(o, status, meta);
   });
 
   for (const id of wanted) skipped.push({ id, from: null }); // gone from the list
